@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>offsec-compass</title>
+<meta name="description" content="Tell it what you're assessing and offsec-compass points you to the right security tool(s) by @garag0l — with the exact commands, and in-browser runners where they exist.">
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#131a22; --panel2:#0e141b; --border:#243041; --fg:#e6edf3;
+    --muted:#9aa7b4; --accent:#3b9dff; --accent2:#56d364; --chip:#1b2531; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:980px;margin:0 auto;padding:28px 16px 72px}
+  h1{font-size:30px;margin:0 0 2px;letter-spacing:-.01em}
+  h1 .pin{color:var(--accent)}
+  .tag{color:var(--muted);margin:0 0 6px;font-size:16px}
+  .by{color:var(--muted);font-size:13px;margin:0 0 24px}
+  a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+  .step-label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:26px 0 10px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;cursor:pointer;transition:border-color .15s,transform .05s;text-align:left}
+  .card:hover{border-color:var(--accent)} .card:active{transform:translateY(1px)}
+  .card.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+  .card h3{margin:0 0 4px;font-size:16px}
+  .card p{margin:0;color:var(--muted);font-size:13px}
+  .rec{margin-top:18px;display:none}
+  .rec.show{display:block;animation:fade .2s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
+  .tool{background:var(--panel);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:10px;padding:16px;margin-bottom:12px}
+  .tool h3{margin:0 0 4px;font-size:17px}
+  .tool .why{color:var(--muted);margin:0 0 10px}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .btn{display:inline-block;border-radius:7px;padding:7px 13px;font-size:13px;font-weight:600;border:1px solid var(--border);color:var(--fg);background:var(--chip)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#06101d}
+  .btn.run{background:var(--accent2);border-color:var(--accent2);color:#07140a}
+  pre{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:11px 12px;overflow:auto;margin:6px 0 0;font-family:var(--mono);font-size:12.5px;color:#cfe2f5}
+  .note{font-size:12.5px;color:var(--muted);margin-top:8px}
+  .safe{color:var(--accent2)}
+  .reset{margin-top:14px}
+  details.cat{margin-top:12px;border:1px solid var(--border);border-radius:10px;background:var(--panel);padding:0 14px}
+  details.cat summary{cursor:pointer;padding:12px 0;font-weight:600}
+  details.cat li{margin:5px 0}
+  .foot{color:var(--muted);font-size:12px;margin-top:34px;border-top:1px solid var(--border);padding-top:14px}
+  code{font-family:var(--mono);background:var(--chip);padding:1px 5px;border-radius:4px;font-size:12.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>offsec&#8209;compass <span class="pin">🧭</span></h1>
+  <p class="tag">Tell it what you're assessing — it points you to the right tool and how to run it.</p>
+  <p class="by">An index &amp; router for <a href="https://github.com/garag0l">@garag0l</a>'s open-source security tools. Authorized, defensive / authorized-testing use only. Nothing on this page asks for or transmits your credentials.</p>
+
+  <div class="step-label">1 · What are you working on?</div>
+  <div class="grid" id="step1"></div>
+
+  <div class="rec" id="rec"></div>
+  <div class="reset" id="resetWrap" style="display:none"><a href="#" id="reset">↺ start over</a></div>
+
+  <div class="step-label">Or browse everything</div>
+  <div id="catalog"></div>
+
+  <div class="foot">
+    Built by <a href="https://muratbekgi.com">Murat Bekgi</a> · <a href="https://github.com/garag0l">github.com/garag0l</a>.
+    The AWS runners execute the real tool in your browser via WebAssembly on a snapshot <em>you</em> generate with a read-only command — the page never sees live AWS credentials.
+  </div>
+</div>
+
+<script>
+// ---- tool catalog ---------------------------------------------------------
+const T = {
+  trustreach: {
+    name: "trustreach", repo: "https://github.com/garag0l/trustreach",
+    ui: "https://garag0l.github.io/trustreach/",
+    desc: "AWS trust & blast-radius toolkit: IAM trust-policy drift, third-party vendor reach, secret blast-radius, and Bedrock AgentCore IAM — one read-only CLI + a browser UI.",
+  },
+  sourcepivot: {
+    name: "source-pivot", repo: "https://github.com/garag0l/source-pivot",
+    ui: "https://garag0l.github.io/source-pivot/",
+    desc: "Links many AWS identities and accounts back to one attacker source across principals, accounts and weeks, from CloudTrail logs.",
+  },
+  iampriv: {
+    name: "iam-privesc-finder", repo: "https://github.com/garag0l/iam-privesc-finder",
+    desc: "Claude skill: finds AWS IAM privilege-escalation paths from an account-authorization snapshot — 30+ known paths, chains, and the false-pos/neg traps.",
+  },
+  nmap: {
+    name: "nmap-recon-triage", repo: "https://github.com/garag0l/nmap-recon-triage",
+    desc: "Claude skill: triages nmap XML into a prioritized, exploit-aware recon report — ranks services by what's worth attacking next.",
+  },
+  mcpsdk: { name: "mcp-sdk-audit", repo: "https://github.com/garag0l/mcp-sdk-audit",
+    desc: "Finds MCP SDK versions with known advisories and the code that stays exposed after you upgrade." },
+  semgrep: { name: "semgrep-rules-mcp", repo: "https://github.com/garag0l/semgrep-rules-mcp",
+    desc: "Semgrep rules for MCP servers: tool poisoning, shell injection from tool args, mandatory SDK settings." },
+  nuclei: { name: "nuclei-templates-mcp", repo: "https://github.com/garag0l/nuclei-templates-mcp",
+    desc: "Nuclei templates for exposed MCP servers: unauth access, callable tools, CSRF, DNS rebinding." },
+  issuer: { name: "mcp-issuer-check", repo: "https://github.com/garag0l/mcp-issuer-check",
+    desc: "Shows which OAuth server your MCP servers send your login to, and alerts when it changes." },
+  skillslock: { name: "skills-lock", repo: "https://github.com/garag0l/skills-lock",
+    desc: "Pins a lockfile of SHA-256 hashes for your installed agent skills and flags tampering or drift." },
+};
+
+// ---- decision flow --------------------------------------------------------
+const STEP1 = [
+  { k:"aws",  t:"AWS / cloud security review", d:"Trust, vendor access, secret blast-radius, AgentCore IAM" },
+  { k:"priv", t:"AWS IAM privilege escalation", d:"Find privesc paths in an account (offensive)" },
+  { k:"ir",   t:"AWS incident / CloudTrail logs", d:"Correlate activity, hunt an intrusion" },
+  { k:"mcp",  t:"MCP servers & AI agents", d:"Audit SDKs, code, exposed servers, OAuth" },
+  { k:"net",  t:"Network host / service recon", d:"Triage an nmap scan into next moves" },
+  { k:"skill",t:"Agent-skill integrity", d:"Detect tampering/drift in installed skills" },
+];
+
+const AWS_SNAPSHOT = `# one read-only command — produces a snapshot you paste into the browser UI
+aws iam get-account-authorization-details > gaad.json`;
+
+function toolCard(id, extra){
+  const x = T[id];
+  let h = '<div class="tool"><h3>'+x.name+'</h3><p class="why">'+x.desc+'</p>';
+  if(extra && extra.why) h += '<p class="why"><b>Why this one:</b> '+extra.why+'</p>';
+  h += '<div class="btns">';
+  h += '<a class="btn primary" href="'+x.repo+'" target="_blank" rel="noopener">Repo &amp; README ↗</a>';
+  if(x.ui) h += '<a class="btn run" href="'+x.ui+'" target="_blank" rel="noopener">▶ Run in browser</a>';
+  h += '</div>';
+  if(extra && extra.cmd) h += '<pre>'+extra.cmd+'</pre>';
+  if(extra && extra.note) h += '<div class="note">'+extra.note+'</div>';
+  h += '</div>';
+  return h;
+}
+
+const REC = {
+  aws: () =>
+    '<div class="step-label">Recommended</div>'+
+    toolCard("trustreach", {
+      why:"it unifies the four AWS checks — trust-policy drift, which third-party vendors can assume your roles, a compromised principal's secret reach, and Bedrock AgentCore IAM paths.",
+      cmd:AWS_SNAPSHOT+"\n# then open the browser runner and paste gaad.json — runs client-side, nothing leaves the page",
+      note:'<span class="safe">Read-only.</span> Generate the snapshot with the command above (needs only ReadOnly/SecurityAudit access), then paste it into <b>Run in browser</b>. The page never asks for live credentials.'
+    }),
+  priv: () =>
+    '<div class="step-label">Recommended</div>'+
+    toolCard("iampriv", {
+      why:"it reads the same account-authorization snapshot and enumerates concrete privilege-escalation paths and chains, flagging the usual false-positive/negative traps.",
+      cmd:AWS_SNAPSHOT+"\n# feed gaad.json to the skill (see the repo README for the exact invocation)",
+      note:'Pairs well with <b>trustreach</b> for the defensive view of the same account.'
+    }),
+  ir: () =>
+    '<div class="step-label">Recommended</div>'+
+    toolCard("sourcepivot", {
+      why:"when one actor touches many identities/accounts, per-principal alerts miss it — source-pivot re-keys CloudTrail by source and scores the combined chain, across weeks.",
+      cmd:"# point it at a local dir of CloudTrail .json(.gz), or paste into the browser runner\nsource-pivot ./cloudtrail-logs/ --format markdown",
+      note:'<span class="safe">Reads log files only.</span> Try the <b>Run in browser</b> runner with a few records to see the ranked incident timeline.'
+    }),
+  mcp: () =>
+    '<div class="step-label">The MCP / AI-agent suite — pick by what you need</div>'+
+    toolCard("mcpsdk",{why:"start here: are you on an MCP SDK version with a known advisory, and what stays exposed after upgrading?"})+
+    toolCard("semgrep",{why:"static rules to catch tool-poisoning, shell injection from tool arguments, and unsafe SDK settings in your own server code."})+
+    toolCard("nuclei",{why:"scan a running/exposed MCP server for unauth access, callable tools, CSRF and DNS-rebinding."})+
+    toolCard("issuer",{why:"verify where your MCP clients send OAuth logins, and get alerted when the issuer changes."}),
+  net: () =>
+    '<div class="step-label">Recommended</div>'+
+    toolCard("nmap",{
+      why:"turns a raw nmap XML into a ranked, exploit-aware triage so you know what to attack next instead of eyeballing ports.",
+      cmd:"nmap -oX scan.xml <target>   # authorized targets only\n# then run the skill on scan.xml (see repo README)",
+    }),
+  skill: () =>
+    '<div class="step-label">Recommended</div>'+
+    toolCard("skillslock",{why:"locks SHA-256 hashes of your installed Claude Code / Codex skills so later tampering or drift is caught."}),
+};
+
+// ---- render ---------------------------------------------------------------
+const step1El = document.getElementById("step1");
+const recEl = document.getElementById("rec");
+const resetWrap = document.getElementById("resetWrap");
+
+STEP1.forEach(s => {
+  const b = document.createElement("button");
+  b.className = "card"; b.innerHTML = "<h3>"+s.t+"</h3><p>"+s.d+"</p>";
+  b.onclick = () => {
+    [...step1El.children].forEach(c=>c.classList.remove("sel"));
+    b.classList.add("sel");
+    recEl.innerHTML = REC[s.k]();
+    recEl.classList.add("show");
+    resetWrap.style.display = "block";
+    recEl.scrollIntoView({behavior:"smooth", block:"nearest"});
+  };
+  step1El.appendChild(b);
+});
+
+document.getElementById("reset").onclick = (e) => {
+  e.preventDefault();
+  [...step1El.children].forEach(c=>c.classList.remove("sel"));
+  recEl.classList.remove("show"); recEl.innerHTML = ""; resetWrap.style.display="none";
+  window.scrollTo({top:0,behavior:"smooth"});
+};
+
+// full catalog
+const groups = [
+  ["AWS & cloud", ["trustreach","sourcepivot","iampriv"]],
+  ["MCP & AI agents", ["mcpsdk","semgrep","nuclei","issuer","skillslock"]],
+  ["Network & recon", ["nmap"]],
+];
+const cat = document.getElementById("catalog");
+groups.forEach(([title, ids]) => {
+  const d = document.createElement("details"); d.className="cat";
+  let h = "<summary>"+title+" ("+ids.length+")</summary><ul>";
+  ids.forEach(id => { const x=T[id]; h += '<li><a href="'+x.repo+'" target="_blank" rel="noopener"><b>'+x.name+'</b></a>'+(x.ui?' · <a href="'+x.ui+'" target="_blank" rel="noopener">browser UI</a>':'')+' — '+x.desc+'</li>'; });
+  h += "</ul>"; d.innerHTML = h; cat.appendChild(d);
+});
+</script>
+</body>
+</html>
