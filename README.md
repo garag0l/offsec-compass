@@ -32,6 +32,7 @@ aws iam get-account-authorization-details > gaad.json   # needs only ReadOnly/Se
 | Scanning exposed MCP servers | [nuclei-templates-mcp](https://github.com/garag0l/nuclei-templates-mcp) |
 | MCP OAuth issuer verification | [mcp-issuer-check](https://github.com/garag0l/mcp-issuer-check) |
 | Network / service recon triage | [nmap-recon-triage](https://github.com/garag0l/nmap-recon-triage) |
+| Writing up pentest and bug bounty findings | [pentest-finding-writer](https://github.com/garag0l/pentest-finding-writer) |
 | Agent-skill supply-chain integrity | [skills-lock](https://github.com/garag0l/skills-lock) |
 
 ## Run locally
