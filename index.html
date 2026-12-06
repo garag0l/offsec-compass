@@ -88,6 +88,10 @@ const T = {
     name: "nmap-recon-triage", repo: "https://github.com/garag0l/nmap-recon-triage",
     desc: "Claude skill: triages nmap XML into a prioritized, exploit-aware recon report — ranks services by what's worth attacking next.",
   },
+  report: {
+    name: "pentest-finding-writer", repo: "https://github.com/garag0l/pentest-finding-writer",
+    desc: "Claude skill: turns raw testing notes into a client-ready finding, with a computed CVSS 3.1 score, reproducible steps, redacted evidence and a concrete fix.",
+  },
   mcpsdk: { name: "mcp-sdk-audit", repo: "https://github.com/garag0l/mcp-sdk-audit",
     desc: "Finds MCP SDK versions with known advisories and the code that stays exposed after you upgrade." },
   semgrep: { name: "semgrep-rules-mcp", repo: "https://github.com/garag0l/semgrep-rules-mcp",
@@ -108,6 +112,7 @@ const STEP1 = [
   { k:"mcp",  t:"MCP servers & AI agents", d:"Audit SDKs, code, exposed servers, OAuth" },
   { k:"net",  t:"Network host / service recon", d:"Triage an nmap scan into next moves" },
   { k:"skill",t:"Agent-skill integrity", d:"Detect tampering/drift in installed skills" },
+  { k:"report",t:"Writing up findings", d:"Turn raw notes into a client-ready finding" },
 ];
 
 const AWS_SNAPSHOT = `# one read-only command — produces a snapshot you paste into the browser UI
@@ -159,7 +164,13 @@ const REC = {
     '<div class="step-label">Recommended</div>'+
     toolCard("nmap",{
       why:"turns a raw nmap XML into a ranked, exploit-aware triage so you know what to attack next instead of eyeballing ports.",
-      cmd:"nmap -oX scan.xml <target>   # authorized targets only\n# then run the skill on scan.xml (see repo README)",
+      cmd:"nmap -oX scan.xml &lt;target&gt;   # authorized targets only\n# then run the skill on scan.xml (see repo README)",
+    }),
+  report: () =>
+    '<div class="step-label">Recommended</div>'+
+    toolCard("report",{
+      why:"paste your notes and get a finding a client can act on. The CVSS score is computed by a bundled calculator and a linter catches score mismatches and unredacted secrets before you send it.",
+      cmd:"git clone https://github.com/garag0l/pentest-finding-writer.git ~/.claude/skills/pentest-finding-writer\n# then ask Claude: write this up as a finding: &lt;your notes&gt;",
     }),
   skill: () =>
     '<div class="step-label">Recommended</div>'+
@@ -197,6 +208,7 @@ const groups = [
   ["AWS & cloud", ["trustreach","sourcepivot","iampriv"]],
   ["MCP & AI agents", ["mcpsdk","semgrep","nuclei","issuer","skillslock"]],
   ["Network & recon", ["nmap"]],
+  ["Reporting", ["report"]],
 ];
 const cat = document.getElementById("catalog");
 groups.forEach(([title, ids]) => {
