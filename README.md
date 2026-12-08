@@ -1,53 +1,49 @@
 # offsec-compass 🧭
 
-**Tell it what you're assessing — it points you to the right tool and how to run it.**
+**Paste what you're holding — a token, a scan, an IAM snapshot, a spec, a vector, a hunch — and it runs the right tool, in your browser.**
 
-A single-page index and router for [@garag0l](https://github.com/garag0l)'s open-source security tools. Pick what you're working on (AWS review, IAM privesc, CloudTrail IR, MCP/AI-agent audit, network recon, skill integrity) and offsec-compass recommends the repo(s) to use, the exact commands, and — for the AWS tools — an in-browser runner you paste a read-only snapshot into.
+A single-page console, router and index for [@garag0l](https://github.com/garag0l)'s open-source security tools. Paste input into the console and it detects the type and runs the matching tool in-browser; or pick one or more jobs and it recommends the tools; or browse the full catalog.
 
 ### ▶ Live: **https://garag0l.github.io/offsec-compass/**
 
-## Why
+## The console
 
-The tools span AWS trust/blast-radius, CloudTrail incident response, IAM privilege escalation, the MCP/AI-agent ecosystem, and network recon. If you don't already know which one fits, this chooses for you and hands you copy-paste commands.
+Paste a JWT, an nmap XML, an `aws iam get-account-authorization-details` snapshot, an OpenAPI/Swagger spec (JSON or YAML), a CVSS vector, a Sigma detection idea, or a finding to lint. The page detects which tool fits (you can override it) and runs it.
 
-## How the "run it for you" part works (and stays safe)
+Seven of the tools are standard-library Python with no network calls, so they run **entirely in your browser** through a Python runtime compiled to WebAssembly ([Pyodide](https://pyodide.org)):
 
-The AWS tools ([trustreach](https://github.com/garag0l/trustreach), [source-pivot](https://github.com/garag0l/source-pivot)) ship a **WebAssembly (Pyodide) browser UI** that runs the *actual* Python engine client-side. You generate an input snapshot with **one read-only command** — e.g.
+| Input | Tool | Runs |
+|---|---|---|
+| JWT | [jwt-security-tester](https://github.com/garag0l/jwt-security-tester) | in-browser |
+| CVSS vector | [pentest-finding-writer](https://github.com/garag0l/pentest-finding-writer) (cvss) | in-browser |
+| OpenAPI / Swagger spec | [api-security-test-planner](https://github.com/garag0l/api-security-test-planner) | in-browser |
+| `get-account-authorization-details` JSON | [iam-privesc-finder](https://github.com/garag0l/iam-privesc-finder) | in-browser |
+| nmap XML | [nmap-recon-triage](https://github.com/garag0l/nmap-recon-triage) | in-browser |
+| A written finding | [pentest-finding-writer](https://github.com/garag0l/pentest-finding-writer) (lint) | in-browser |
+| A detection idea | [sigma-rule-writer](https://github.com/garag0l/sigma-rule-writer) | in-browser |
+| Raw testing notes | [pentest-finding-writer](https://github.com/garag0l/pentest-finding-writer) | builds a Claude prompt |
 
-```bash
-aws iam get-account-authorization-details > gaad.json   # needs only ReadOnly/SecurityAudit
-```
+**Your input never leaves the page.** It is processed by the in-browser runtime. The only things fetched over the network are the runtime itself (from a CDN) and the tool source under [`tools/`](tools/) in this repo — never your data. The tools that need a language model to write prose (the full finding, the full API test plan) hand you a ready-to-paste prompt instead of pretending to run it.
 
-— and paste it into the runner. **The page never asks for or transmits your AWS credentials**; everything runs in your browser.
+## Jobs and catalog
 
-## The tools it routes to
+If you'd rather start from the task, pick one or more jobs (AWS review, IAM privesc, CloudTrail IR, MCP/AI-agent audit, network recon, API test, tokens, reporting, detection engineering, skill integrity) and the page lists the recommended tools, with a button to run them in the console or open their browser UI. The full catalog lists every tool.
 
-| Area | Tool |
-|------|------|
-| AWS trust, vendor reach, secret blast-radius, AgentCore IAM | [trustreach](https://github.com/garag0l/trustreach) · [browser UI](https://garag0l.github.io/trustreach/) |
-| AWS CloudTrail incident response (source→identity correlation) | [source-pivot](https://github.com/garag0l/source-pivot) · [browser UI](https://garag0l.github.io/source-pivot/) |
-| AWS IAM privilege-escalation paths | [iam-privesc-finder](https://github.com/garag0l/iam-privesc-finder) |
-| MCP SDK advisories / residual exposure | [mcp-sdk-audit](https://github.com/garag0l/mcp-sdk-audit) |
-| Static rules for MCP server code | [semgrep-rules-mcp](https://github.com/garag0l/semgrep-rules-mcp) |
-| Scanning exposed MCP servers | [nuclei-templates-mcp](https://github.com/garag0l/nuclei-templates-mcp) |
-| MCP OAuth issuer verification | [mcp-issuer-check](https://github.com/garag0l/mcp-issuer-check) |
-| Network / service recon triage | [nmap-recon-triage](https://github.com/garag0l/nmap-recon-triage) |
-| Writing up pentest and bug bounty findings | [pentest-finding-writer](https://github.com/garag0l/pentest-finding-writer) |
-| Agent-skill supply-chain integrity | [skills-lock](https://github.com/garag0l/skills-lock) |
+The AWS blast-radius and CloudTrail tools ([trustreach](https://github.com/garag0l/trustreach), [source-pivot](https://github.com/garag0l/source-pivot)) have their own WebAssembly UIs; you generate an input snapshot with **one read-only command** and paste it in. The page never asks for or transmits AWS credentials.
 
 ## Run locally
 
-It's a single static `index.html` — open it directly, or serve the folder:
+It's a static site. Serve the folder (so the console can fetch the vendored tool source):
 
 ```bash
 python -m http.server -d . 8000   # then open http://localhost:8000
 ```
 
-No build, no dependencies, no tracking.
+No build step. The `tools/` directory holds copies of the Python scripts from the tool repos, vendored so the page is self-contained; see [`tools/README.md`](tools/README.md).
 
 ## Authorized use only
 
-offsec-compass only links and explains tools; the tools themselves are for systems you are authorized to test or defend. Use them accordingly.
+offsec-compass runs read-only analysis tools on input **you** provide; the tools themselves are for systems you are authorized to test or defend. The AWS tools work on a snapshot you generate with a read-only command; the page never sees live credentials.
 
 ## License
 
