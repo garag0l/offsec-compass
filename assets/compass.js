@@ -88,7 +88,7 @@ const ORDER = ["jwt", "cvss", "nmap", "iam", "api", "lint", "sigma", "finding"];
 /* ============================ Pyodide ============================ */
 let pyReady = null, yamlLoaded = false;
 const PY_SCRIPTS = ["jwt_check", "cvss", "sigma_from_text", "parse_openapi", "iam_privesc", "nmap_triage", "lint_finding"];
-function setStat(t, cls) { $("#pystat").textContent = t; $("#pdot").className = "pdot" + (cls ? " " + cls : ""); }
+function setStat(t, cls) { $("#pystat").textContent = t; $("#pdot").className = "pdot" + (cls ? " " + cls : ""); const b = $("#boot"); if (b) b.hidden = cls !== "busy"; }
 function loadScriptOnce(src) { return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
 async function boot() {
   if (pyReady) return pyReady;
@@ -361,6 +361,13 @@ function initConsole() {
   ov.addEventListener("change", refresh);
   $("#file").addEventListener("change", async e => { const f = e.target.files[0]; if (!f) return; $("#in").value = await f.text(); ov.value = "auto"; refresh(); });
   $("#run").addEventListener("click", () => { const id = currentTool(); if (id) runTool(id, $("#in").value); });
+  // keyboard: Ctrl/Cmd+Enter runs
+  $("#in").addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); const id = currentTool(); if (id && $("#in").value.trim()) runTool(id, $("#in").value); } });
+  // drag & drop a file onto the console
+  const ta = $("#ta");
+  ["dragenter", "dragover"].forEach(ev => ta.addEventListener(ev, e => { e.preventDefault(); ta.classList.add("drag"); }));
+  ["dragleave", "dragend"].forEach(ev => ta.addEventListener(ev, e => { if (e.target === ta || !ta.contains(e.relatedTarget)) ta.classList.remove("drag"); }));
+  ta.addEventListener("drop", async e => { e.preventDefault(); ta.classList.remove("drag"); const f = e.dataTransfer.files[0]; if (!f) return; $("#in").value = await f.text(); ov.value = "auto"; refresh(); });
   // utility chips
   const ub = $("#utilbar");
   UTILS.forEach(u => { const c = el("button", "chip", esc(u.k)); c.onclick = () => { const v = $("#in").value; if (!v.trim() && u.k !== "UUID") return toast("paste input first"); u.f(v); }; ub.appendChild(c); });
