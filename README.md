@@ -2,7 +2,7 @@
 
 **Paste what you're holding — a token, a scan, an IAM snapshot, a spec, a vector, a hunch — and it runs the right tool, in your browser.**
 
-A single-page console, router and index for [@garag0l](https://github.com/garag0l)'s open-source security tools. Paste input into the console and it detects the type and runs the matching tool in-browser; or pick one or more jobs and it recommends the tools; or browse the full catalog.
+A single-page console, router and index for [@garag0l](https://github.com/garag0l)'s open-source security tools. Paste input into the console and it detects the type and runs the matching tool in-browser; or pick one or more jobs and it recommends the tools; or browse the full catalog. Results render as structured cards (severity-graded findings, a CVSS gauge, a sortable endpoint table, copyable defanged IOCs), collect in a workspace you can export, and chain into the next tool. Light and dark.
 
 ### ▶ Live: **https://garag0l.github.io/offsec-compass/**
 
@@ -24,6 +24,12 @@ Seven of the tools are standard-library Python with no network calls, so they ru
 | Raw testing notes | [pentest-finding-writer](https://github.com/garag0l/pentest-finding-writer) | builds a Claude prompt |
 
 **Your input never leaves the page.** It is processed by the in-browser runtime. The only things fetched over the network are the runtime itself (from a CDN) and the tool source under [`tools/`](tools/) in this repo — never your data. The tools that need a language model to write prose (the full finding, the full API test plan) hand you a ready-to-paste prompt instead of pretending to run it.
+
+### Results, workspace and chaining
+
+Each run renders as a card: JWT and phishing findings as severity-graded rows, a CVSS score as a gauge with a live metric builder, an API spec as a sortable, filterable endpoint table, nmap as per-host attack-surface cards with copyable commands, phishing IOCs as copyable defanged chips. A **raw** toggle shows the plain CLI output. Cards collect in a **workspace** saved in your browser, which you can export as Markdown or JSON. Where it makes sense, a card offers to **chain** its output into the next tool — an nmap or IAM result into the finding write-up, an API inventory into the full test plan.
+
+A row of **quick utilities** runs instantly in JavaScript (no runtime load): decode a JWT, base64 encode/decode, defang/refang, CIDR math, SHA-256, epoch and UUID.
 
 ## Jobs and catalog
 
