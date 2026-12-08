@@ -2,487 +2,79 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>offsec-compass</title>
-<meta name="description" content="A console and router for @garag0l's open-source security tools. Paste a JWT, an nmap XML, an IAM snapshot, an OpenAPI spec, a CVSS vector or a detection idea and run the matching tool in your browser — your input never leaves the page.">
+<meta name="description" content="A browser console for @garag0l's security tools. Paste a JWT, an nmap XML, an IAM snapshot, an OpenAPI spec, a CVSS vector or a detection idea; it runs the matching tool in your browser and your input stays on the page.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-  :root{
-    --bg:#0a0c10; --surface:#0f141b; --surface2:#0b0f15; --line:#1e2733; --line2:#2b3644;
-    --fg:#dde4ec; --muted:#7f8b9a; --faint:#56616f;
-    --accent:#e4b24a;        /* amber: brand / primary */
-    --accent-ink:#1a1405;
-    --live:#5bd0a0;          /* green: runs locally */
-    --live-ink:#06150e;
-    --danger:#ff7066;
-    --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    --sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  }
-  *{box-sizing:border-box}
-  html{-webkit-text-size-adjust:100%}
-  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 var(--sans);
-    background-image:linear-gradient(var(--surface2) 1px,transparent 1px),linear-gradient(90deg,var(--surface2) 1px,transparent 1px);
-    background-size:64px 64px;background-position:center -1px;}
-  .wrap{max-width:1000px;margin:0 auto;padding:0 16px 80px}
-  a{color:var(--accent);text-decoration:none}
-  a:hover{text-decoration:underline}
-  ::selection{background:rgba(228,178,74,.3)}
-
-  /* ---- masthead / instrument strip ---- */
-  header{border-bottom:1px solid var(--line);padding:30px 0 0}
-  .mast{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
-  .mark{font-family:var(--mono);font-weight:600;font-size:26px;letter-spacing:-.02em;color:var(--fg);margin:0}
-  .mark .b{color:var(--accent)}
-  .bearing{font-family:var(--mono);font-size:12px;color:var(--faint);border:1px solid var(--line);
-    border-radius:2px;padding:3px 8px;letter-spacing:.14em}
-  .tag{color:var(--muted);margin:12px 0 0;max-width:62ch;font-size:15.5px}
-  .rule{display:flex;gap:0;margin:18px 0 0;border-top:1px solid var(--line);flex-wrap:wrap}
-  .rule div{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;
-    color:var(--faint);padding:9px 16px 9px 0;border-right:0}
-  .rule b{color:var(--muted);font-weight:500}
-
-  .micro{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);
-    display:flex;align-items:center;gap:10px;margin:40px 0 14px}
-  .micro::after{content:"";flex:1;height:1px;background:var(--line)}
-  .micro .n{color:var(--accent);font-weight:600}
-  .micro .sub{color:var(--faint);letter-spacing:0;text-transform:none;font-family:var(--sans)}
-
-  /* ---- console ---- */
-  .console{border:1px solid var(--line2);background:var(--surface);border-radius:4px;overflow:hidden}
-  .console .bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);
-    background:var(--surface2);font-family:var(--mono);font-size:12px;color:var(--muted)}
-  .dot{width:9px;height:9px;border-radius:50%;background:var(--faint);flex:none}
-  .dot.on{background:var(--live);box-shadow:0 0 8px rgba(91,208,160,.6)}
-  .dot.busy{background:var(--accent);animation:pulse 1s infinite}
-  @keyframes pulse{50%{opacity:.35}}
-  .bar .stat{margin-left:auto;font-size:11px;letter-spacing:.06em}
-  .pad{padding:16px 14px}
-  textarea#in{width:100%;min-height:128px;resize:vertical;background:var(--surface2);color:var(--fg);
-    border:1px solid var(--line);border-radius:3px;padding:12px 13px;font-family:var(--mono);font-size:13px;line-height:1.5}
-  textarea#in:focus{outline:none;border-color:var(--accent)}
-  textarea#in::placeholder{color:var(--faint)}
-  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
-  .detect{font-family:var(--mono);font-size:12px;color:var(--muted);flex:1;min-width:200px}
-  .detect b{color:var(--live);font-weight:600}
-  .detect.claude b{color:var(--accent)}
-  select,.file{font-family:var(--mono);font-size:12px;background:var(--surface2);color:var(--fg);
-    border:1px solid var(--line);border-radius:3px;padding:7px 9px}
-  select:focus{outline:none;border-color:var(--accent)}
-  label.file{cursor:pointer}label.file:hover{border-color:var(--line2)}label.file input{display:none}
-  .btn{font-family:var(--mono);font-size:13px;font-weight:600;border:1px solid var(--line2);border-radius:3px;
-    padding:9px 16px;background:var(--surface2);color:var(--fg);cursor:pointer;letter-spacing:.02em}
-  .btn:hover{border-color:var(--muted)}
-  .btn.go{background:var(--live);border-color:var(--live);color:var(--live-ink)}
-  .btn.go:hover{filter:brightness(1.07)}
-  .btn.go:disabled{opacity:.5;cursor:default;filter:none}
-  .btn.copy{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-  .out{margin:14px 0 0;border:1px solid var(--line);border-radius:3px;background:#07090d;display:none}
-  .out.show{display:block}
-  .out .ohead{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);
-    padding:8px 13px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center}
-  .out pre{margin:0;padding:13px;overflow:auto;font-family:var(--mono);font-size:12.5px;line-height:1.5;color:#cbd6e4;max-height:460px}
-  .samples{margin-top:11px;font-family:var(--mono);font-size:11.5px;color:var(--faint)}
-  .samples a{color:var(--muted);border-bottom:1px dotted var(--line2)}
-  .safe-note{font-family:var(--mono);font-size:11px;color:var(--faint);margin-top:11px;line-height:1.6}
-  .safe-note b{color:var(--live);font-weight:600}
-
-  /* ---- multiselect cards ---- */
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(224px,1fr));gap:1px;background:var(--line);
-    border:1px solid var(--line);border-radius:4px;overflow:hidden}
-  .card{background:var(--surface);padding:15px 15px 14px;cursor:pointer;border:0;text-align:left;color:var(--fg);
-    font:inherit;position:relative;transition:background .12s}
-  .card:hover{background:var(--surface2)}
-  .card.sel{background:var(--surface2)}
-  .card.sel::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent)}
-  .card .cbx{font-family:var(--mono);font-size:12px;color:var(--faint);float:right}
-  .card.sel .cbx{color:var(--accent)}
-  .card h3{margin:0 0 4px;font-size:15px;font-weight:600;padding-right:22px}
-  .card p{margin:0;color:var(--muted);font-size:13px}
-
-  .picks{margin-top:14px;border:1px dashed var(--line2);border-radius:4px;padding:4px 16px 16px;display:none}
-  .picks.show{display:block}
-
-  .tool{border-top:1px solid var(--line);padding:16px 0}
-  .tool:first-of-type{border-top:0}
-  .tool h4{margin:0 0 3px;font-size:15.5px;font-family:var(--mono);font-weight:600}
-  .tool h4 .lab{font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:2px 6px;border-radius:2px;margin-left:8px;vertical-align:middle}
-  .lab.local{background:rgba(91,208,160,.13);color:var(--live);border:1px solid rgba(91,208,160,.3)}
-  .lab.claude{background:rgba(228,178,74,.12);color:var(--accent);border:1px solid rgba(228,178,74,.3)}
-  .tool .why{color:var(--muted);margin:0 0 9px;font-size:13.5px}
-  .tool .acts{display:flex;gap:8px;flex-wrap:wrap}
-  .tlink{font-family:var(--mono);font-size:12px;border:1px solid var(--line2);border-radius:3px;padding:6px 11px;color:var(--fg)}
-  .tlink:hover{border-color:var(--muted);text-decoration:none}
-  .tlink.run{border-color:rgba(91,208,160,.4);color:var(--live)}
-
-  /* ---- catalog ---- */
-  details.cat{border:1px solid var(--line);border-radius:4px;margin-top:10px;background:var(--surface);overflow:hidden}
-  details.cat>summary{cursor:pointer;padding:13px 16px;font-family:var(--mono);font-size:13px;font-weight:600;list-style:none;
-    display:flex;align-items:center;gap:10px}
-  details.cat>summary::-webkit-details-marker{display:none}
-  details.cat>summary .c{color:var(--faint);font-weight:400}
-  details.cat>summary::before{content:"+";color:var(--accent);font-weight:600}
-  details.cat[open]>summary::before{content:"\2212"}
-  .cat ul{list-style:none;margin:0;padding:0 16px 8px}
-  .cat li{padding:9px 0;border-top:1px solid var(--line);font-size:13.5px;color:var(--muted)}
-  .cat li b{color:var(--fg)}
-  .cat li .ln{font-family:var(--mono);font-size:12px}
-
-  footer{margin-top:46px;border-top:1px solid var(--line);padding-top:16px;color:var(--faint);font-size:12.5px;line-height:1.7}
-  footer .mono{font-family:var(--mono)}
-  @media (max-width:560px){ .mark{font-size:22px} .rule div{padding-right:12px} }
-</style>
+<link rel="stylesheet" href="assets/compass.css">
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div class="mast">
-      <h1 class="mark">offsec<span class="b">·</span>compass</h1>
-      <span class="bearing" id="bearing">BRG 000&deg;</span>
-    </div>
-    <p class="tag">Paste what you're holding — a token, a scan, an IAM snapshot, a spec, a vector, a hunch — and it runs the right tool, in your browser. For authorized, defensive and authorized-testing work only.</p>
-    <div class="rule">
-      <div><b id="ntools">11</b> tools</div>
-      <div><b>7</b> run in-browser</div>
-      <div><b>0</b> bytes of your input leave the page</div>
-      <div>by <a href="https://github.com/garag0l">@garag0l</a></div>
-    </div>
-  </header>
+<div class="bar">
+  <div class="in">
+    <span class="brand">offsec<span class="d">·</span>compass</span>
+    <span class="spacer"></span>
+    <span class="pill"><span class="pdot" id="pdot"></span><span id="pystat">runtime idle</span></span>
+    <button class="iconbtn" id="theme" title="Toggle light / dark" aria-label="Toggle theme">◐</button>
+  </div>
+</div>
 
-  <!-- ===== CONSOLE ===== -->
-  <div class="micro"><span class="n">01</span> Console <span class="sub">— paste anything, it detects the type and runs the tool</span></div>
-  <div class="console">
-    <div class="bar">
-      <span class="dot" id="pydot"></span>
-      <span>python runtime</span>
-      <span class="stat" id="pystat">idle · loads on first run (~once, from CDN)</span>
+<div class="wrap">
+  <section class="hero">
+    <h1>Run the right tool on what you're<br>holding, in your browser.</h1>
+    <p>Paste a token, a scan, an IAM snapshot, a spec, a vector or a detection idea. The console works out which tool fits and runs it here. For authorized, defensive and authorized-testing work.</p>
+    <div class="stats">
+      <div><b id="ntools">13</b>&nbsp;TOOLS</div>
+      <div><b>7</b>&nbsp;RUN IN-BROWSER</div>
+      <div>YOUR INPUT STAYS ON THE PAGE</div>
+      <div>BY <a href="https://github.com/garag0l">@GARAG0L</a></div>
     </div>
+  </section>
+
+  <div class="eyebrow">Console <span class="sub">paste input, or attach a file</span></div>
+  <div class="console">
     <div class="pad">
-      <textarea id="in" spellcheck="false" placeholder="Paste a JWT, an nmap XML, an `aws iam get-account-authorization-details` JSON, an OpenAPI/Swagger spec (JSON or YAML), a CVSS vector like CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N, a Sigma detection idea, or a finding to lint..."></textarea>
-      <div class="row">
-        <div class="detect" id="detect">Waiting for input.</div>
-        <label class="file">attach file&hellip;<input type="file" id="file" accept=".json,.xml,.yaml,.yml,.txt,.md,.jwt"></label>
+      <div class="ta">
+        <textarea id="in" spellcheck="false" placeholder="Paste a JWT, an nmap XML, an `aws iam get-account-authorization-details` snapshot, an OpenAPI/Swagger spec (JSON or YAML), a CVSS vector such as CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N, a Sigma detection idea, or a finding to lint."></textarea>
+      </div>
+      <div class="controls">
+        <div class="detect" id="detect">Paste or attach input.</div>
+        <label class="filebtn">attach file<input type="file" id="file" accept=".json,.xml,.yaml,.yml,.txt,.md,.jwt,.eml"></label>
         <select id="override" title="Force a tool"></select>
         <button class="btn go" id="run" disabled>Run</button>
       </div>
+      <div class="utilbar"><span class="lbl">quick</span><span id="utilbar"></span></div>
       <div class="samples" id="samples"></div>
-      <div class="out" id="out">
-        <div class="ohead"><span id="ohlabel">output</span></div>
-        <pre id="outpre"></pre>
-      </div>
-      <div class="safe-note">
-        <b>Local by design.</b> Your pasted input is processed by a Python runtime running inside this browser tab (Pyodide, WebAssembly). It is never uploaded. The only things fetched from the network are the runtime itself and the tool source in <span class="mono">/tools/</span> of this repo &mdash; never your data.
-      </div>
+      <div class="safe"><b>Local by design.</b> Input runs in a Python runtime inside this tab (Pyodide, WebAssembly) and the quick tools run in JavaScript here. Nothing is uploaded. The only network fetches are the runtime from a CDN and the tool source in <span class="mono">tools/</span> of this repo. Saved results live in this browser only.</div>
     </div>
   </div>
 
-  <!-- ===== WHAT ARE YOU WORKING ON (multi-select) ===== -->
-  <div class="micro"><span class="n">02</span> Or start from the job <span class="sub">— pick one or more</span></div>
+  <div class="ws-head">
+    <h2>Workspace</h2><span class="count" id="wscount"></span>
+    <span class="spacer"></span>
+    <button class="btn sm" id="exportMd">export .md</button>
+    <button class="btn sm" id="exportJson">export .json</button>
+    <button class="btn sm" id="clearWs">clear</button>
+  </div>
+  <div id="workspace"></div>
+
+  <div class="eyebrow">Start from the job <span class="sub">pick one or more</span></div>
   <div class="grid" id="jobs"></div>
   <div class="picks" id="picks"></div>
 
-  <!-- ===== CATALOG ===== -->
-  <div class="micro"><span class="n">03</span> Every tool</div>
+  <div class="eyebrow">Every tool</div>
   <div id="catalog"></div>
 
   <footer>
-    <span class="mono">offsec-compass</span> · an index, router and in-browser console for
-    <a href="https://github.com/garag0l">@garag0l</a>'s open-source security tools.
-    Built by <a href="https://muratbekgi.com">Murat Bekgi</a>.<br>
-    The AWS tools work on a snapshot <em>you</em> generate with a read-only command; the page never sees live credentials. Everything here is for authorized use only.
+    <span class="mono">offsec-compass</span> — a console, router and index for
+    <a href="https://github.com/garag0l">@garag0l</a>'s open-source security tools, built by
+    <a href="https://muratbekgi.com">Murat Bekgi</a>.
+    The AWS tools run on a snapshot you generate with a read-only command, so the page never sees live credentials. Everything here is for authorized use only.
   </footer>
 </div>
 
-<script>
-// =================== tool registry ===================
-// run.mode: 'local' = runs in-browser via Pyodide; 'claude' = needs Claude (prompt provided)
-// run.kind: 'string' (input is the arg) | 'file' (input written to a file, path is the arg)
-const TOOLS = {
-  jwt: {
-    name:"jwt-security-tester", repo:"https://github.com/garag0l/jwt-security-tester",
-    blurb:"Flags alg:none, weak HMAC secrets, kid/jku injection, bad expiry and payload leaks in a JWT.",
-    run:{mode:"local", kind:"string", module:"jwt_check", args:v=>[v.trim().replace(/^Bearer\s+/i,"")]},
-    sample:{label:"alg:none token", value:"eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiIxMjM0Iiwicm9sZSI6ImFkbWluIn0."},
-  },
-  cvss: {
-    name:"pentest-finding-writer", repo:"https://github.com/garag0l/pentest-finding-writer",
-    blurb:"Computes the CVSS 3.1 base score from a vector (part of the finding writer skill).",
-    run:{mode:"local", kind:"string", module:"cvss", args:v=>[v.trim(),"--explain"]},
-    sample:{label:"CVSS vector", value:"CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N"},
-  },
-  sigma: {
-    name:"sigma-rule-writer", repo:"https://github.com/garag0l/sigma-rule-writer",
-    blurb:"Turns a plain-English detection idea into a valid Sigma rule.",
-    run:{mode:"local", kind:"string", module:"sigma_from_text", args:v=>[v.trim()]},
-    sample:{label:"detection idea", value:"powershell with -enc encoded command spawning from winword.exe"},
-  },
-  api: {
-    name:"api-security-test-planner", repo:"https://github.com/garag0l/api-security-test-planner",
-    blurb:"Inventories an OpenAPI/Swagger spec and flags endpoints against the OWASP API Top 10.",
-    run:{mode:"local", kind:"file", module:"parse_openapi", file:"spec", args:p=>[p], needsYaml:true},
-    claudeAfter:"For the full ordered test plan and authorization matrix, paste the spec into Claude with the api-security-test-planner skill.",
-    sample:{label:"tiny OpenAPI", value:'{"openapi":"3.0.0","info":{"title":"demo"},"security":[{"b":[]}],"paths":{"/invoices/{id}":{"get":{"parameters":[{"name":"id","in":"path"}]}},"/login":{"post":{"security":[]}},"/import":{"post":{"requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"source_url":{"type":"string"}}}}}}}}}}'},
-  },
-  iam: {
-    name:"iam-privesc-finder", repo:"https://github.com/garag0l/iam-privesc-finder",
-    blurb:"Finds AWS IAM privilege-escalation paths in an account-authorization snapshot.",
-    run:{mode:"local", kind:"file", module:"iam_privesc", file:"gaad.json", args:p=>[p]},
-    cmd:"aws iam get-account-authorization-details > gaad.json   # read-only",
-    sample:{label:"empty snapshot", value:'{"UserDetailList":[],"GroupDetailList":[],"RoleDetailList":[],"Policies":[]}'},
-  },
-  nmap: {
-    name:"nmap-recon-triage", repo:"https://github.com/garag0l/nmap-recon-triage",
-    blurb:"Triages an nmap XML into a ranked, exploit-aware list of next moves.",
-    run:{mode:"local", kind:"file", module:"nmap_triage", file:"scan.xml", args:p=>[p]},
-    cmd:"nmap -sV -oX scan.xml <authorized-target>",
-    sample:{label:"one-host scan", value:'<?xml version="1.0"?><nmaprun><host><status state="up"/><address addr="10.0.0.7" addrtype="ipv4"/><ports><port protocol="tcp" portid="22"><state state="open"/><service name="ssh" product="OpenSSH" version="7.4"/></port><port protocol="tcp" portid="445"><state state="open"/><service name="microsoft-ds"/></port></ports></host></nmaprun>'},
-  },
-  lint: {
-    name:"pentest-finding-writer", repo:"https://github.com/garag0l/pentest-finding-writer",
-    blurb:"Lints a written finding: score vs vector, missing sections, unredacted secrets, vague wording.",
-    run:{mode:"local", kind:"file", module:"lint_finding", file:"finding.md", args:p=>[p]},
-    sample:{label:"stub finding", value:"# SQL injection\n\n## Summary\nThe search box is vulnerable.\n\n## Impact\nHackers could potentially do bad things.\n\n## Steps to reproduce\n- put a quote in the box\n\n## Evidence\nTODO\n\n## Remediation\nSanitize all input.\n"},
-  },
-  // Claude-only
-  finding: {
-    name:"pentest-finding-writer", repo:"https://github.com/garag0l/pentest-finding-writer",
-    blurb:"Turns raw testing notes into a client-ready finding with a computed CVSS score.",
-    run:{mode:"claude"}, claudePrompt:v=>"Write this up as a finding:\n\n"+v,
-  },
-};
-
-// tools that are also indexed/routed but live elsewhere (AWS WASM UIs, MCP suite)
-const EXTRA = {
-  trustreach:{name:"trustreach",repo:"https://github.com/garag0l/trustreach",ui:"https://garag0l.github.io/trustreach/",desc:"AWS trust & blast-radius: IAM trust-policy drift, vendor reach, secret blast-radius, AgentCore IAM — read-only CLI + browser UI."},
-  sourcepivot:{name:"source-pivot",repo:"https://github.com/garag0l/source-pivot",ui:"https://garag0l.github.io/source-pivot/",desc:"Links many AWS identities/accounts back to one attacker source across CloudTrail, over weeks."},
-  mcpsdk:{name:"mcp-sdk-audit",repo:"https://github.com/garag0l/mcp-sdk-audit",desc:"Finds MCP SDK versions with known advisories, and the code still exposed after upgrading."},
-  semgrep:{name:"semgrep-rules-mcp",repo:"https://github.com/garag0l/semgrep-rules-mcp",desc:"Semgrep rules for MCP servers: tool poisoning, shell injection from tool args, mandatory SDK settings."},
-  nuclei:{name:"nuclei-templates-mcp",repo:"https://github.com/garag0l/nuclei-templates-mcp",desc:"Nuclei templates for exposed MCP servers: unauth access, callable tools, CSRF, DNS rebinding."},
-  issuer:{name:"mcp-issuer-check",repo:"https://github.com/garag0l/mcp-issuer-check",desc:"Shows which OAuth server your MCP clients send logins to, and alerts when it changes."},
-  skillslock:{name:"skills-lock",repo:"https://github.com/garag0l/skills-lock",desc:"Pins SHA-256 hashes of your installed agent skills and flags tampering or drift."},
-};
-
-// =================== type detection ===================
-function detect(raw){
-  const v = raw.trim();
-  if(!v) return null;
-  if(/^(Bearer\s+)?[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*$/.test(v)) return "jwt";
-  if(/(^|\s)CVSS:3\.[01]\//.test(v) || /^AV:[NALP]\/AC:[LH]\/PR:[NLH]\/UI:[NR]\/S:[UC]\/C:[NLH]\/I:[NLH]\/A:[NLH]$/.test(v)) return "cvss";
-  const head = v.slice(0,400).toLowerCase();
-  if(v[0]==="<") return "nmap"; // XML → nmap (best guess)
-  if(v[0]==="{" || v[0]==="["){
-    try{
-      const j = JSON.parse(v);
-      if(j && (j.UserDetailList||j.RoleDetailList||j.GroupDetailList)) return "iam";
-      if(j && (j.openapi||j.swagger||j.paths)) return "api";
-    }catch(e){ /* fall through to text sniff */ }
-    if(/"userdetaillist"|"roledetaillist"/.test(head)) return "iam";
-    if(/"openapi"|"swagger"|"paths"/.test(head)) return "api";
-  }
-  if(/^(openapi|swagger)\s*:/.test(head)) return "api";
-  if(/^#{1,3}\s/m.test(v) && /##\s*(summary|impact|remediation|steps)/i.test(v)) return "lint";
-  return "sigma"; // a sentence describing activity → detection idea (overridable)
-}
-const DETECT_ORDER = ["jwt","cvss","nmap","iam","api","lint","sigma","finding"];
-
-// =================== Pyodide bootstrap ===================
-let pyReady = null;
-const PY_SCRIPTS = ["jwt_check","cvss","sigma_from_text","parse_openapi","iam_privesc","nmap_triage","lint_finding"];
-const pydot = document.getElementById("pydot"), pystat = document.getElementById("pystat");
-function setStat(t, cls){ pystat.textContent = t; pydot.className = "dot"+(cls?" "+cls:""); }
-
-async function boot(){
-  if(pyReady) return pyReady;
-  pyReady = (async ()=>{
-    setStat("loading runtime…","busy");
-    await loadScriptOnce("https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js");
-    window.pyodide = await loadPyodide({indexURL:"https://cdn.jsdelivr.net/pyodide/v0.26.2/full/"});
-    setStat("loading tools…","busy");
-    pyodide.FS.mkdirTree("/tools");
-    const srcs = await Promise.all(PY_SCRIPTS.map(n =>
-      fetch("tools/"+n+".py").then(r=>{ if(!r.ok) throw new Error("fetch "+n); return r.text(); })));
-    PY_SCRIPTS.forEach((n,i)=> pyodide.FS.writeFile("/tools/"+n+".py", srcs[i], {encoding:"utf8"}));
-    pyodide.runPython(`
-import sys, io, contextlib, importlib
-if "/tools" not in sys.path: sys.path.insert(0, "/tools")
-def _run_tool(mod_name, argv):
-    mod = importlib.import_module(mod_name)
-    old = sys.argv
-    sys.argv = [mod_name + ".py"] + [str(a) for a in argv]
-    buf = io.StringIO()
-    try:
-        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
-            try:
-                mod.main()
-            except SystemExit:
-                pass
-            except Exception as e:
-                print("error: %s: %s" % (type(e).__name__, e))
-    finally:
-        sys.argv = old
-    return buf.getvalue()
-`);
-    setStat("ready","on");
-    return pyodide;
-  })();
-  return pyReady;
-}
-function loadScriptOnce(src){
-  return new Promise((res,rej)=>{ const s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=rej; document.head.appendChild(s); });
-}
-let yamlLoaded=false;
-async function ensureYaml(){ if(!yamlLoaded){ setStat("loading yaml…","busy"); await pyodide.loadPackage("pyyaml"); yamlLoaded=true; setStat("ready","on"); } }
-
-// =================== run ===================
-const inEl=document.getElementById("in"), detEl=document.getElementById("detect"),
-      ovEl=document.getElementById("override"), runBtn=document.getElementById("run"),
-      outEl=document.getElementById("out"), outPre=document.getElementById("outpre"),
-      ohLabel=document.getElementById("ohlabel"), samplesEl=document.getElementById("samples");
-
-const autoOpt=document.createElement("option"); autoOpt.value="auto"; autoOpt.textContent="auto-detect"; ovEl.appendChild(autoOpt);
-DETECT_ORDER.forEach(id=>{ const o=document.createElement("option"); o.value=id; o.textContent=TOOLS[id].name+"  ·  "+id; ovEl.appendChild(o); });
-ovEl.value="auto";
-
-function currentTool(){ return ovEl.value==="auto" ? detect(inEl.value) : ovEl.value; }
-function refresh(){
-  const id = currentTool();
-  runBtn.disabled = !inEl.value.trim() || !id;
-  if(!inEl.value.trim()){ detEl.textContent="Waiting for input."; detEl.className="detect"; return; }
-  if(!id){ detEl.textContent="Couldn't tell — pick a tool."; detEl.className="detect"; return; }
-  const t=TOOLS[id];
-  if(t.run.mode==="claude"){ detEl.innerHTML="Needs Claude → <b>"+t.name+"</b>"; detEl.className="detect claude"; runBtn.textContent="Build prompt"; }
-  else{ detEl.innerHTML=(ovEl.value==="auto"?"Detected ":"Forced ")+"→ <b>"+t.name+"</b> <span style='color:var(--faint)'>runs locally</span>"; detEl.className="detect"; runBtn.textContent="Run"; }
-}
-inEl.addEventListener("input",refresh);
-ovEl.addEventListener("change",refresh);
-
-document.getElementById("file").addEventListener("change", async e=>{
-  const f=e.target.files[0]; if(!f) return;
-  inEl.value = await f.text(); ovEl.value="auto"; refresh();
-});
-
-runBtn.addEventListener("click", async ()=>{
-  const id=currentTool(); if(!id) return;
-  const t=TOOLS[id], v=inEl.value;
-  outEl.classList.add("show");
-  if(t.run.mode==="claude"){
-    ohLabel.textContent="prompt for Claude · "+t.name;
-    outPre.textContent=t.claudePrompt(v);
-    addCopyBtn(); return;
-  }
-  runBtn.disabled=true; const label0=runBtn.textContent; runBtn.textContent="…";
-  ohLabel.textContent="output · "+t.name;
-  outPre.textContent="running…";
-  try{
-    await boot();
-    if(t.run.needsYaml && v.trim()[0]!=="{" && v.trim()[0]!=="[") await ensureYaml();
-    let argv;
-    if(t.run.kind==="file"){ pyodide.FS.writeFile("/tools/__"+t.run.file, v, {encoding:"utf8"}); argv=t.run.args("/tools/__"+t.run.file); }
-    else argv=t.run.args(v);
-    const out = pyodide.globals.get("_run_tool")(t.run.module, pyodide.toPy(argv));
-    let text = out && out.trim() ? out : "(no output)";
-    if(t.claudeAfter) text += "\n\n— — —\n"+t.claudeAfter;
-    outPre.textContent=text;
-    ohLabel.textContent="output · "+t.name;
-    addCopyBtn();
-  }catch(err){
-    outPre.textContent="Runtime error: "+(err&&err.message?err.message:err)+"\n\nIf this is a network/CDN block, the in-browser runtime couldn't load. The tool still runs locally from its repo.";
-    setStat("error","");
-  }finally{ runBtn.disabled=false; runBtn.textContent=label0; refresh(); }
-});
-function addCopyBtn(){
-  const head=outEl.querySelector(".ohead");
-  if(head.querySelector(".copy")) return;
-  const b=document.createElement("button"); b.className="btn copy"; b.style.marginLeft="auto"; b.style.padding="3px 10px"; b.style.fontSize="11px";
-  b.textContent="copy";
-  b.onclick=()=>{ navigator.clipboard.writeText(outPre.textContent).then(()=>{ b.textContent="copied"; setTimeout(()=>b.textContent="copy",1200); }); };
-  head.appendChild(b);
-}
-
-// sample chips
-samplesEl.innerHTML = "try: " + DETECT_ORDER.filter(id=>TOOLS[id].sample).map(id=>
-  '<a href="#" data-id="'+id+'">'+TOOLS[id].sample.label+'</a>').join(" · ");
-samplesEl.querySelectorAll("a").forEach(a=>a.onclick=e=>{
-  e.preventDefault(); const id=a.dataset.id; inEl.value=TOOLS[id].sample.value; ovEl.value="auto"; refresh(); inEl.focus();
-});
-
-// =================== bearing flourish ===================
-(()=>{ const el=document.getElementById("bearing"); let b=0;
-  setInterval(()=>{ b=(b+7)%360; el.innerHTML="BRG "+String(b).padStart(3,"0")+"&deg;"; }, 2600); })();
-
-// =================== jobs (multi-select) ===================
-const JOBS = [
-  {k:"aws",   t:"AWS / cloud review",      d:"Trust, vendor reach, secret blast-radius, AgentCore IAM", tools:["trustreach"]},
-  {k:"privesc",t:"AWS IAM privesc",         d:"Find escalation paths in an account snapshot",            tools:["iam"]},
-  {k:"ir",    t:"CloudTrail / incident",   d:"Correlate activity back to one source",                   tools:["sourcepivot"]},
-  {k:"mcp",   t:"MCP servers & AI agents", d:"Audit SDKs, server code, exposed servers, OAuth",         tools:["mcpsdk","semgrep","nuclei","issuer"]},
-  {k:"net",   t:"Network / service recon", d:"Triage an nmap scan into next moves",                     tools:["nmap"]},
-  {k:"api",   t:"API security test",       d:"Plan a test from an OpenAPI/Swagger spec",                tools:["api"]},
-  {k:"jwt",   t:"Tokens & auth",           d:"Assess a JWT for forgeable signatures",                   tools:["jwt"]},
-  {k:"report",t:"Writing up findings",     d:"Raw notes → finding, CVSS, lint",                         tools:["finding","cvss","lint"]},
-  {k:"detect",t:"Detection engineering",   d:"Turn a hunch into a Sigma rule",                          tools:["sigma"]},
-  {k:"skill", t:"Agent-skill integrity",   d:"Detect tampering/drift in installed skills",              tools:["skillslock"]},
-];
-const selected = new Set();
-const jobsEl=document.getElementById("jobs"), picksEl=document.getElementById("picks");
-JOBS.forEach(j=>{
-  const b=document.createElement("button"); b.className="card";
-  b.innerHTML="<span class='cbx'>[ ]</span><h3>"+j.t+"</h3><p>"+j.d+"</p>";
-  b.onclick=()=>{ if(selected.has(j.k)){selected.delete(j.k);b.classList.remove("sel");b.querySelector(".cbx").textContent="[ ]";}
-    else{selected.add(j.k);b.classList.add("sel");b.querySelector(".cbx").textContent="[x]";} renderPicks(); };
-  jobsEl.appendChild(b);
-});
-function lookup(id){ return TOOLS[id] ? Object.assign({}, TOOLS[id], {id:id, local:TOOLS[id].run&&TOOLS[id].run.mode==="local", claude:TOOLS[id].run&&TOOLS[id].run.mode==="claude"}) : Object.assign({}, EXTRA[id], {id:id, extra:true}); }
-function renderPicks(){
-  if(selected.size===0){ picksEl.className="picks"; picksEl.innerHTML=""; return; }
-  const ids=[]; JOBS.filter(j=>selected.has(j.k)).forEach(j=>j.tools.forEach(id=>{ if(!ids.includes(id)) ids.push(id); }));
-  let h="<div class='micro' style='margin:14px 0 2px'><span class='n'>→</span> Recommended</div>";
-  ids.forEach(id=>{
-    const x=lookup(id);
-    const lab = x.local?"<span class='lab local'>runs here</span>" : x.claude?"<span class='lab claude'>with Claude</span>" : (x.ui?"<span class='lab local'>browser UI</span>":"");
-    h+="<div class='tool'><h4>"+x.name+lab+"</h4><p class='why'>"+(x.blurb||x.desc||"")+"</p><div class='acts'>";
-    h+="<a class='tlink' href='"+x.repo+"' target='_blank' rel='noopener'>repo ↗</a>";
-    if(x.ui) h+="<a class='tlink run' href='"+x.ui+"' target='_blank' rel='noopener'>▶ run in browser ↗</a>";
-    if(x.local) h+="<a class='tlink run' href='#' data-use='"+id+"'>▶ use in console ↑</a>";
-    if(x.claude) h+="<a class='tlink' href='#' data-use='"+id+"'>build a prompt ↑</a>";
-    if(x.cmd) h+="</div><pre style='margin:9px 0 0;background:#07090d;border:1px solid var(--line);border-radius:3px;padding:10px;font-family:var(--mono);font-size:12px;color:#cbd6e4'>"+esc(x.cmd)+"</pre></div>";
-    else h+="</div></div>";
-  });
-  picksEl.className="picks show"; picksEl.innerHTML=h;
-  picksEl.querySelectorAll("[data-use]").forEach(a=>a.onclick=e=>{
-    e.preventDefault(); const id=a.dataset.use; ovEl.value=id;
-    if(TOOLS[id].sample && !inEl.value.trim()) inEl.value=TOOLS[id].sample.value;
-    refresh(); document.querySelector(".console").scrollIntoView({behavior:"smooth",block:"start"}); inEl.focus();
-  });
-}
-function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
-
-// =================== catalog ===================
-const CATALOG=[
-  ["AWS & cloud", [["trustreach",EXTRA.trustreach],["sourcepivot",EXTRA.sourcepivot],["iam",TOOLS.iam]]],
-  ["API, tokens & detection", [["api",TOOLS.api],["jwt",TOOLS.jwt],["sigma",TOOLS.sigma]]],
-  ["Reporting", [["finding",TOOLS.finding],["cvss",TOOLS.cvss],["lint",TOOLS.lint]]],
-  ["Network & recon", [["nmap",TOOLS.nmap]]],
-  ["MCP & AI agents", [["mcpsdk",EXTRA.mcpsdk],["semgrep",EXTRA.semgrep],["nuclei",EXTRA.nuclei],["issuer",EXTRA.issuer],["skillslock",EXTRA.skillslock]]],
-];
-const catEl=document.getElementById("catalog");
-CATALOG.forEach(([title,items])=>{
-  const d=document.createElement("details"); d.className="cat";
-  let h="<summary>"+title+" <span class='c'>("+items.length+")</span></summary><ul>";
-  items.forEach(([id,x])=>{
-    const runs = x.run&&x.run.mode==="local" ? " · <span class='ln' style='color:var(--live)'>console</span>"
-               : x.run&&x.run.mode==="claude" ? " · <span class='ln' style='color:var(--accent)'>Claude</span>"
-               : x.ui ? " · <a class='ln' href='"+x.ui+"' target='_blank' rel='noopener'>browser UI</a>" : "";
-    h+="<li><a class='ln' href='"+x.repo+"' target='_blank' rel='noopener'><b>"+x.name+"</b></a>"+runs+" — "+(x.blurb||x.desc||"")+"</li>";
-  });
-  h+="</ul>"; d.innerHTML=h; catEl.appendChild(d);
-});
-
-// tool count in the masthead = unique repos
-const allRepos=new Set([].concat(Object.values(TOOLS),Object.values(EXTRA)).map(t=>t.repo));
-document.getElementById("ntools").textContent=allRepos.size;
-refresh();
-</script>
+<div class="toast" id="toast"></div>
+<script src="assets/compass.js"></script>
 </body>
 </html>
