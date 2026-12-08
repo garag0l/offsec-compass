@@ -8,12 +8,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="favicon.svg">
+<meta name="theme-color" content="#0a0d12">
 <link rel="stylesheet" href="assets/compass.css">
 </head>
 <body>
 <div class="bar">
   <div class="in">
-    <span class="brand">offsec<span class="d">·</span>compass</span>
+    <span class="brand"><svg class="mk" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1" opacity=".28"/><path d="M12 3 L14.6 12 L12 12 Z" fill="var(--accent)"/><path d="M12 3 L9.4 12 L12 12 Z" fill="var(--accent)" opacity=".62"/><path d="M12 21 L14.6 12 L12 12 Z" fill="currentColor" opacity=".55"/><path d="M12 21 L9.4 12 L12 12 Z" fill="currentColor" opacity=".38"/><circle cx="12" cy="12" r="1.5" fill="var(--bg)" stroke="var(--accent)" stroke-width="1"/></svg>offsec<span class="d">·</span>compass</span>
     <span class="spacer"></span>
     <span class="pill"><span class="pdot" id="pdot"></span><span id="pystat">runtime idle</span></span>
     <button class="iconbtn" id="theme" title="Toggle light / dark" aria-label="Toggle theme">◐</button>
@@ -35,8 +38,10 @@
   <div class="eyebrow">Console <span class="sub">paste input, or attach a file</span></div>
   <div class="console">
     <div class="pad">
-      <div class="ta">
-        <textarea id="in" spellcheck="false" placeholder="Paste a JWT, an nmap XML, an `aws iam get-account-authorization-details` snapshot, an OpenAPI/Swagger spec (JSON or YAML), a CVSS vector such as CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N, a Sigma detection idea, or a finding to lint."></textarea>
+      <div class="ta" id="ta">
+        <div class="boot" id="boot" hidden><span></span></div>
+        <textarea id="in" spellcheck="false" placeholder="Paste a JWT, an nmap XML, an `aws iam get-account-authorization-details` snapshot, an OpenAPI/Swagger spec (JSON or YAML), a CVSS vector such as CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N, a Sigma detection idea, or a finding to lint. Drop a file here, or press Ctrl/Cmd+Enter to run."></textarea>
+        <div class="dropmsg" id="dropmsg">release to load the file</div>
       </div>
       <div class="controls">
         <div class="detect" id="detect">Paste or attach input.</div>
