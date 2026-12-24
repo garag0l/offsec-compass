@@ -135,11 +135,15 @@ async function runLocal(t, value) {
 /* ============================ structured renderers ============================ */
 function sevClass(s) { s = (s || "").toLowerCase(); return ["critical", "high", "medium", "low", "info", "ok"].includes(s) ? "sev-" + s : "sev-info"; }
 function renderText(out) { return `<pre class="cli">${esc(out)}</pre>`; }
-function findingRow(sev, sig, det) { return `<div class="finding"><span class="sev ${sevClass(sev)}">${esc((sev || "").toUpperCase())}</span><div class="fb"><div class="fsig">${esc(sig)}</div>${det ? `<div class="fdet">${esc(det)}</div>` : ""}</div></div>`; }
+function findingRow(sev, sig, det) { return `<div class="finding f-${sevClass(sev).slice(4)}"><span class="sev ${sevClass(sev)}">${esc((sev || "").toUpperCase())}</span><div class="fb"><div class="fsig">${esc(sig)}</div>${det ? `<div class="fdet">${esc(det)}</div>` : ""}</div></div>`; }
+const JWT_TITLES = { "alg-none": "The token has no signature (alg is none)", "weak-secret": "The signing secret is guessable", "empty-signature": "The signature is empty",
+  "kid-injection": "The kid header looks injectable", "jku-header": "The jku header points to a key URL", "x5u-header": "The x5u header points to a key URL",
+  "no-exp": "The token never expires", "expired": "The token has expired", "not-yet-valid": "The token is not valid yet", "payload-leak": "The payload exposes sensitive fields",
+  "no-issues": "No obvious weaknesses", "not-a-jwt": "This does not look like a JWT", "bad-header": "The header could not be read", "opaque-payload": "The payload could not be read" };
 function renderJwt(out) {
   let f; try { f = JSON.parse(out); } catch (e) { return renderText(out); }
   if (!Array.isArray(f)) return renderText(out);
-  return f.map(x => findingRow(x.severity === "ok" ? "ok" : x.severity, x.id, x.detail)).join("") || "<div class='fdet'>No findings.</div>";
+  return f.map(x => findingRow(x.severity === "ok" ? "ok" : x.severity, JWT_TITLES[x.id] || x.id, x.detail)).join("") || "<div class='fdet'>No findings.</div>";
 }
 function renderLint(out) {
   let d; try { d = JSON.parse(out); } catch (e) { return renderText(out); }
@@ -275,6 +279,7 @@ function refresh() {
   const id = currentTool(), has = $("#in").value.trim();
   $("#run").disabled = !has || !id;
   const d = $("#detect");
+  $("#run").textContent = "Run";
   if (!has) { d.textContent = "Paste or attach input."; d.className = "detect"; return; }
   if (!id) { d.textContent = "Couldn't tell — pick a tool."; d.className = "detect"; return; }
   const t = TOOLS[id];

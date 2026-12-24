@@ -2,7 +2,7 @@
 
 **Paste what you're holding — a token, a scan, an IAM snapshot, a spec, a vector, a hunch — and it runs the right tool, in your browser.**
 
-A single-page console, router and index for [@garag0l](https://github.com/garag0l)'s open-source security tools. Paste input into the console and it detects the type and runs the matching tool in-browser; or pick one or more jobs and it recommends the tools; or browse the full catalog. Results render as structured cards (severity-graded findings, a CVSS gauge, a sortable endpoint table, copyable defanged IOCs), collect in a workspace you can export, and chain into the next tool. Light and dark.
+A single-page console, router and index for [@garag0l](https://github.com/garag0l)'s open-source security tools. Paste input into the console and it detects the type and runs the matching tool in-browser; or pick one or more jobs and it recommends the tools; or browse the full catalog. Results render as structured cards (severity-graded findings, a CVSS gauge, a sortable endpoint table, copyable defanged IOCs), collect in a workspace you can export, and chain into the next tool. A bright, high-contrast "Daylight" design with a dark mode, large readable text, and a three-step flow (paste, it picks the tool, read the graded result).
 
 ### ▶ Live: **https://garag0l.github.io/offsec-compass/**
 

@@ -7,10 +7,10 @@
 <meta name="description" content="A browser console for @garag0l's security tools. Paste a JWT, an nmap XML, an IAM snapshot, an OpenAPI spec, a CVSS vector or a detection idea; it runs the matching tool in your browser and your input stays on the page.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="favicon.svg">
-<meta name="theme-color" content="#0a0d12">
+<meta name="theme-color" content="#f4f6f9">
 <link rel="stylesheet" href="assets/compass.css">
 </head>
 <body>
@@ -25,22 +25,27 @@
 
 <div class="wrap">
   <section class="hero">
-    <h1>Run the right tool on what you're<br>holding, in your browser.</h1>
-    <p>Paste a token, a scan, an IAM snapshot, a spec, a vector or a detection idea. The console works out which tool fits and runs it here. For authorized, defensive and authorized-testing work.</p>
+    <h1>Run the right security tool on whatever you're holding.</h1>
+    <p>Paste a token, a scan, an IAM snapshot, a spec, a vector or a detection idea. The console works out which tool fits and runs it here, in your browser.</p>
+    <ol class="flow">
+      <li><span class="n">1</span>Paste or drop your input</li>
+      <li><span class="n">2</span>It picks the matching tool</li>
+      <li><span class="n">3</span>Read the graded result</li>
+    </ol>
     <div class="stats">
-      <div><b id="ntools">13</b>&nbsp;TOOLS</div>
-      <div><b>7</b>&nbsp;RUN IN-BROWSER</div>
-      <div>YOUR INPUT STAYS ON THE PAGE</div>
-      <div>BY <a href="https://github.com/garag0l">@GARAG0L</a></div>
+      <div><b id="ntools">13</b> tools</div>
+      <div><b>7</b> run in your browser</div>
+      <div>Your input stays on this page</div>
+      <div>By <a href="https://github.com/garag0l">@garag0l</a></div>
     </div>
   </section>
 
-  <div class="eyebrow">Console <span class="sub">paste input, or attach a file</span></div>
+  <div class="eyebrow">Console <span class="sub">Paste input or attach a file</span></div>
   <div class="console">
     <div class="pad">
       <div class="ta" id="ta">
         <div class="boot" id="boot" hidden><span></span></div>
-        <textarea id="in" spellcheck="false" placeholder="Paste a JWT, an nmap XML, an `aws iam get-account-authorization-details` snapshot, an OpenAPI/Swagger spec (JSON or YAML), a CVSS vector such as CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N, a Sigma detection idea, or a finding to lint. Drop a file here, or press Ctrl/Cmd+Enter to run."></textarea>
+        <textarea id="in" spellcheck="false" placeholder="Paste a JWT, an nmap XML, an AWS IAM snapshot, an OpenAPI spec, a CVSS vector, a detection idea or a finding. You can also drop a file here. Press Ctrl+Enter to run."></textarea>
         <div class="dropmsg" id="dropmsg">release to load the file</div>
       </div>
       <div class="controls">
@@ -49,7 +54,7 @@
         <select id="override" title="Force a tool"></select>
         <button class="btn go" id="run" disabled>Run</button>
       </div>
-      <div class="utilbar"><span class="lbl">quick</span><span id="utilbar"></span></div>
+      <div class="utilbar"><span class="lbl">Quick tools</span><span id="utilbar"></span></div>
       <div class="samples" id="samples"></div>
       <div class="safe"><b>Local by design.</b> Input runs in a Python runtime inside this tab (Pyodide, WebAssembly) and the quick tools run in JavaScript here. Nothing is uploaded. The only network fetches are the runtime from a CDN and the tool source in <span class="mono">tools/</span> of this repo. Saved results live in this browser only.</div>
     </div>
@@ -64,11 +69,11 @@
   </div>
   <div id="workspace"></div>
 
-  <div class="eyebrow">Start from the job <span class="sub">pick one or more</span></div>
+  <div class="eyebrow">Start from the job <span class="sub">Pick one or more</span></div>
   <div class="grid" id="jobs"></div>
   <div class="picks" id="picks"></div>
 
-  <div class="eyebrow">Every tool</div>
+  <div class="eyebrow">All tools</div>
   <div id="catalog"></div>
 
   <footer>
